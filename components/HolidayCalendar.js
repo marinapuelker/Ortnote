@@ -1,7 +1,8 @@
-import {View, Text, Pressable, TouchableOpacity, StyleSheet, TextInput, Modal, Alert, ActivityIndicator,} from 'react-native';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import {View, Text, Pressable, TouchableOpacity, StyleSheet, TextInput, Modal, Alert, ScrollView, Platform} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { obterFeriadosDoAno } from '../services/holidays';
-import { ouvirTarefas, salvarTarefa, excluirTarefa } from '../services/tasks';
+import { carregarTarefas, salvarTarefa, excluirTarefa, alternarConclusao } from '../services/tasks';
 import { auth } from '../firebase';
 
 const ROXO = '#9e2ad3';
@@ -10,21 +11,27 @@ const CORES = [
   { cor: '#9e2ad3', label: 'Roxo' },
   { cor: '#d81b60', label: 'Rosa' },
   { cor: '#f9a825', label: 'Laranja' },
-  { cor: '#fdd835', label: 'Amarelo' },
   { cor: '#2e9e5b', label: 'Verde' },
   { cor: '#039be5', label: 'Azul' },
-  { cor: '#00acc1', label: 'Ciano' },
   { cor: '#e53935', label: 'Vermelho' },
 ];
 
-const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab', 'Dom'];
+const TIPOS = [
+  { nome: 'Prova', cor: '#e53935' },
+  { nome: 'Simulado', cor: '#f9a825' },
+  { nome: 'Trabalho', cor: '#039be5' },
+  { nome: 'Outro', cor: '#9e2ad3' },
+];
+
+const DIAS = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
 function mostrarAviso(titulo, mensagem) {
   if (Platform.OS === 'web') {
     window.alert(`${titulo}\n\n${mensagem}`);
   } else {
-    mostrarAviso(titulo, mensagem);
+    Alert.alert(titulo, mensagem);
   }
 }
 
@@ -32,7 +39,7 @@ function confirmarAcao(titulo, mensagem, aoConfirmar) {
   if (Platform.OS === 'web') {
     if (window.confirm(`${titulo}\n\n${mensagem}`)) aoConfirmar();
   } else {
-    mostraAviso(titulo, mensagem, [
+    Alert.alert(titulo, mensagem, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Excluir', style: 'destructive', onPress: aoConfirmar },
     ]);
@@ -67,9 +74,9 @@ function diasDaSemana(inicio) {
   return arr;
 }
 
-function fmtDataCurta(ch) {
-  const [a, m, dia] = ch.split('-');
-  return `${dia}/${m}`;
+function fmtDataLonga(ch) {
+  const [, m, dia] = ch.split('-');
+  return `${parseInt(dia, 10)} de ${MESES_LONGOS[parseInt(m, 10) - 1]}`;
 }
 
 function isoParaBR(iso) {
@@ -123,7 +130,6 @@ export default function HolidayCalendar() {
   const [diaSel, setDiaSel] = useState(() => chave(hojeObj()));
   const [feriados, setFeriados] = useState([]);
   const [tarefas, setTarefas] = useState([]);
-  const [carregando, setCarregando] = useState(true);
   const [uid, setUid] = useState(auth.currentUser ? auth.currentUser.uid : null);
 
   const [modal, setModal] = useState(false);
@@ -133,6 +139,7 @@ export default function HolidayCalendar() {
   const [fTitulo, setFTitulo] = useState('');
   const [fDesc, setFDesc] = useState('');
   const [fCor, setFCor] = useState(CORES[0].cor);
+  const [fTipo, setFTipo] = useState(null);
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
@@ -140,39 +147,48 @@ export default function HolidayCalendar() {
     return () => unsub && unsub();
   }, []);
 
-  useEffect(() => {
-    let vivo = true;
-    setCarregando(true);
-    const ano = semanaInicio.getFullYear();
-    obterFeriadosDoAno(ano)
-      .then((res) => {
-        if (vivo) setFeriados(res.eventos || []);
-      })
-      .catch(() => {
-        if (vivo) setFeriados([]);
-      })
-      .finally(() => {
-        if (vivo) setCarregando(false);
-      });
-    return () => {
-      vivo = false;
-    };
+  // Feriados: busca o(s) ano(s) que a semana exibida atravessa
+  const anoIni = semanaInicio.getFullYear();
+  const anoFim = useMemo(() => {
+    const f = new Date(semanaInicio);
+    f.setDate(f.getDate() + 6);
+    return f.getFullYear();
   }, [semanaInicio]);
 
   useEffect(() => {
+    let vivo = true;
+    const anos = anoIni === anoFim ? [anoIni] : [anoIni, anoFim];
+    Promise.all(
+      anos.map((a) =>
+        obterFeriadosDoAno(a)
+          .then((res) => (res && res.eventos) || [])
+          .catch(() => [])
+      )
+    ).then((listas) => {
+      if (vivo) setFeriados(listas.flat());
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [anoIni, anoFim]);
+
+  // Tarefas: carrega ao logar e sempre que algo muda (criar, editar, concluir, excluir)
+  const recarregar = useCallback(async () => {
     if (!uid) {
       setTarefas([]);
-      return undefined;
+      return;
     }
-    const off = ouvirTarefas(
-      uid,
-      (lista) => setTarefas(Array.isArray(lista) ? lista : []),
-      () => {}
-    );
-    return () => {
-      if (typeof off === 'function') off();
-    };
+    try {
+      const lista = await carregarTarefas();
+      setTarefas(Array.isArray(lista) ? lista : []);
+    } catch (e) {
+      console.log('Erro ao carregar tarefas:', e.code, e.message);
+    }
   }, [uid]);
+
+  useEffect(() => {
+    recarregar();
+  }, [recarregar]);
 
   const dias = useMemo(() => diasDaSemana(semanaInicio), [semanaInicio]);
 
@@ -227,6 +243,7 @@ export default function HolidayCalendar() {
     setFTitulo('');
     setFDesc('');
     setFCor(CORES[0].cor);
+    setFTipo(null);
     setModal(true);
   }
 
@@ -237,6 +254,7 @@ export default function HolidayCalendar() {
     setFTitulo(t.titulo || '');
     setFDesc(t.descricao || '');
     setFCor(t.cor || CORES[0].cor);
+    setFTipo(null);
     setModal(true);
   }
 
@@ -246,19 +264,36 @@ export default function HolidayCalendar() {
     setEditId(null);
   }
 
+  function escolherTipo(t) {
+    setFTipo(t.nome);
+    setFCor(t.cor);
+    const atual = fTitulo.trim();
+    if (!atual || TIPOS.some((x) => x.nome === atual)) {
+      setFTitulo(t.nome === 'Outro' ? '' : t.nome);
+    }
+  }
+
   async function salvar() {
+    const titulo = fTitulo.trim();
+    if (!titulo) {
+      mostrarAviso('Atenção', 'Dê um título para a tarefa (ex.: Prova de Matemática).');
+      return;
+    }
     const iso = brParaISO(fData);
     if (!iso) {
-      Alert.alert('Atenção', 'Informe uma data válida (DD/MM/AAAA).');
+      mostrarAviso('Atenção', 'Informe uma data válida (DD/MM/AAAA).');
       return;
     }
-    const hv = horaValida(fHora);
-    if (!hv) {
-      Alert.alert('Atenção', 'Informe um horário válido (HH:MM).');
-      return;
+    let hv = '';
+    if (fHora.trim()) {
+      hv = horaValida(fHora);
+      if (!hv) {
+        mostrarAviso('Atenção', 'Informe um horário válido (HH:MM) ou deixe em branco.');
+        return;
+      }
     }
     if (!uid) {
-      Alert.alert('Atenção', 'Você precisa estar logado para criar lembretes.');
+      mostrarAviso('Atenção', 'Você precisa estar logado para criar tarefas.');
       return;
     }
     setSalvando(true);
@@ -267,7 +302,7 @@ export default function HolidayCalendar() {
         const atual = tarefas.find((x) => x.id === editId);
         await salvarTarefa({
           id: editId,
-          titulo: fTitulo.trim(),
+          titulo,
           descricao: fDesc.trim(),
           data: iso,
           hora: hv,
@@ -276,7 +311,7 @@ export default function HolidayCalendar() {
         });
       } else {
         await salvarTarefa({
-          titulo: fTitulo.trim(),
+          titulo,
           descricao: fDesc.trim(),
           data: iso,
           hora: hv,
@@ -284,28 +319,41 @@ export default function HolidayCalendar() {
           concluida: false,
         });
       }
+      await recarregar();
       setDiaSel(iso);
       const dt = new Date(parseInt(iso.slice(0, 4), 10), parseInt(iso.slice(5, 7), 10) - 1, parseInt(iso.slice(8, 10), 10));
       setSemanaInicio(inicioSemana(dt));
       setModal(false);
       setEditId(null);
-  } catch (e) {
-      console.log('Erro ao salvar lembrete:', e.code, e.message);
+    } catch (e) {
+      console.log('Erro ao salvar tarefa:', e.code, e.message);
       mostrarAviso('Erro', e.message || 'Não foi possível salvar.');
     } finally {
       setSalvando(false);
     }
   }
 
-  function alternar(t) {
-    salvarTarefa({ ...t, concluida: !t.concluida }).catch((e) => mostrarAviso('Erro', e.message));
+  async function alternar(t) {
+    setTarefas((prev) => prev.map((x) => (x.id === t.id ? { ...x, concluida: !x.concluida } : x)));
+    try {
+      await alternarConclusao(t.id);
+    } catch (e) {
+      mostrarAviso('Erro', e.message || 'Não foi possível atualizar.');
+    }
+    recarregar();
   }
 
   function excluir(t) {
-    confirmarAcao('Excluir', `Remover "${t.titulo || 'lembrete'}"?`, () =>
-      excluirTarefa(t.id).catch((e) => mostrarAviso('Erro', e.message))
-    );
+    confirmarAcao('Excluir', `Remover "${t.titulo || 'tarefa'}"?`, async () => {
+      try {
+        await excluirTarefa(t.id);
+      } catch (e) {
+        mostrarAviso('Erro', e.message || 'Não foi possível excluir.');
+      }
+      recarregar();
+    });
   }
+
   const chHoje = chave(hojeObj());
 
   const eventosSel = useMemo(() => {
@@ -336,68 +384,66 @@ export default function HolidayCalendar() {
             </Pressable>
           </View>
         </View>
+
+        <View style={styles.faixaLabels}>
+          {DIAS.map((nome) => (
+            <Text key={nome} style={styles.diaSem}>{nome}</Text>
+          ))}
+        </View>
         <View style={styles.faixa}>
-          {dias.map((d, i) => {
+          {dias.map((d) => {
             const k = chave(d);
             const sel = k === diaSel;
             const eHoje = k === chHoje;
             const evs = mapa[k] || [];
             const pontos = evs.slice(0, 3);
-            const extra = evs.length - pontos.length;
             return (
-              <Pressable key={k} onPress={() => setDiaSel(k)} onLongPress={() => abrirNovo(k)} style={[styles.dia, sel && styles.diaSel]}>
-                <Text style={[styles.diaSem, sel && styles.diaSemSel]}>{DIAS[i]}</Text>
-                <View style={[styles.diaNum, eHoje && styles.diaNumHoje, sel && styles.diaNumSel]}>
-                  <Text style={[styles.diaNumTxt, (eHoje || sel) && styles.diaNumTxtClaro]}>{d.getDate()}</Text>
-                </View>
+              <Pressable
+                key={k}
+                onPress={() => setDiaSel(k)}
+                onLongPress={() => abrirNovo(k)}
+                style={[styles.cel, eHoje && styles.celHoje, sel && styles.celSel]}
+              >
+                <Text style={[styles.celNum, sel && styles.celNumSel]}>{d.getDate()}</Text>
                 <View style={styles.pontos}>
                   {pontos.map((p) => (
-                    <View key={p.key} style={[styles.ponto, { backgroundColor: p.cor }]} />
+                    <View key={p.key} style={[styles.ponto, { backgroundColor: p.cor }, sel && styles.pontoSel]} />
                   ))}
-                  {extra > 0 && <Text style={styles.extra}>+{extra}</Text>}
                 </View>
               </Pressable>
             );
           })}
         </View>
       </View>
-      <View style={styles.listaTopo}>
-        <Text style={styles.listaTitulo}>{fmtDataCurta(diaSel)} - {eventosSel.length === 0 ? 'nada agendado' : `${eventosSel.length} item(ns)`}</Text>
-        <TouchableOpacity onPress={() => abrirNovo(diaSel)} style={styles.add}>
-          <Ionicons name="add" size={16} color="#fff" />
-          <Text style={styles.addTxt}>Lembrete</Text>
-        </TouchableOpacity>
-      </View>
-      {carregando ? (
-        <View style={styles.load}>
-          <ActivityIndicator color={ROXO} />
-          <Text style={styles.loadTxt}>Carregando…</Text>
-        </View>
-      ) : eventosSel.length === 0 ? (
-        <View style={styles.vazio}>
-          <Ionicons name="calendar-outline" size={26} color="#c9a9d8" />
-          <Text style={styles.vazioTxt}>Nenhum evento neste dia.</Text>
-          <Pressable onPress={() => abrirNovo(diaSel)}>
-            <Text style={styles.vazioLink}>Criar prova, simulado ou lembrete</Text>
-          </Pressable>
-        </View>
+
+      <View style={styles.divisor} />
+
+      <Text style={styles.listaTitulo}>Tarefas — {fmtDataLonga(diaSel)}</Text>
+
+      {eventosSel.length === 0 ? (
+        <Text style={styles.vazioTxt}>Nada agendado para este dia.</Text>
       ) : (
         <View style={styles.lista}>
           {eventosSel.map((ev) => {
             if (ev.tipo === 'feriado') {
               return (
-                <View key={ev.key} style={[styles.item, { borderLeftColor: ev.cor }]}>
-                  <View style={[styles.dot, { backgroundColor: ev.cor }]} />
+                <View key={ev.key} style={styles.item}>
+                  <View style={styles.check}>
+                    <View style={[styles.dot, { backgroundColor: ev.cor }]} />
+                  </View>
                   <View style={styles.itemTxt}>
                     <Text style={styles.itemNome}>{ev.nome}</Text>
                     <Text style={styles.itemSub}>Feriado</Text>
+                  </View>
+                  <View style={[styles.badge, { backgroundColor: ev.cor + '22' }]}>
+                    <Text style={[styles.badgeTxt, { color: ev.cor }]}>Feriado</Text>
                   </View>
                 </View>
               );
             }
             const t = ev.ref;
             return (
-              <View key={ev.key} style={[styles.item, { borderLeftColor: ev.cor }, t.concluida && styles.itemOk]}>
+              <View key={ev.key} style={styles.item}>
                 <Pressable onPress={() => alternar(t)} style={styles.check}>
                   {t.concluida ? (
                     <Ionicons name="checkmark-circle" size={22} color="#2e9e5b" />
@@ -406,50 +452,84 @@ export default function HolidayCalendar() {
                   )}
                 </Pressable>
                 <View style={styles.itemTxt}>
-                  <Text style={[styles.itemNome, t.concluida && styles.riscado]} numberOfLines={1}>{t.titulo || 'Lembrete'}</Text>
-                  <Text style={styles.itemSub}>{(t.hora || '—') + (t.descricao ? ` · ${t.descricao}` : '')}</Text>
+                  <Text style={[styles.itemNome, t.concluida && styles.riscado]} numberOfLines={1}>{t.titulo || 'Tarefa'}</Text>
+                  <Text style={styles.itemSub} numberOfLines={1}>{t.descricao || (t.concluida ? 'Concluído' : 'Pendente')}</Text>
                 </View>
+                {t.concluida ? (
+                  <View style={[styles.badge, { backgroundColor: '#2e9e5b22' }]}>
+                    <Text style={[styles.badgeTxt, { color: '#2e9e5b' }]}>Concluída</Text>
+                  </View>
+                ) : t.hora ? (
+                  <View style={[styles.badge, { backgroundColor: ev.cor + '22' }]}>
+                    <Text style={[styles.badgeTxt, { color: ev.cor }]}>{t.hora}</Text>
+                  </View>
+                ) : null}
                 <TouchableOpacity onPress={() => abrirEditar(t)} style={styles.ico}>
-                  <Ionicons name="pencil" size={17} color={ROXO} />
+                  <Ionicons name="pencil" size={16} color={ROXO} />
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => excluir(t)} style={styles.ico}>
-                  <Ionicons name="trash-outline" size={17} color="#e53935" />
+                  <Ionicons name="trash-outline" size={16} color="#e53935" />
                 </TouchableOpacity>
               </View>
             );
           })}
         </View>
       )}
+
+      <Pressable onPress={() => abrirNovo(diaSel)} style={styles.addBloco}>
+        <Ionicons name="add-circle-outline" size={26} color={ROXO} />
+        <Text style={styles.addTitulo}>Adicionar tarefa</Text>
+        <Text style={styles.addSub}>Crie provas, simulados e outras atividades para este dia.</Text>
+      </Pressable>
+
       <Modal visible={modal} animationType="slide" transparent onRequestClose={fechar}>
         <View style={styles.overlay}>
           <View style={styles.sheet}>
-            <Text style={styles.sheetTit}>{editId ? 'Editar lembrete' : 'Novo lembrete'}</Text>
-            <Text style={styles.sheetSub}>Prova, simulado ou qualquer compromisso.</Text>
-            <Text style={styles.lab}>Data *</Text>
-            <TextInput style={styles.inp} value={fData} onChangeText={(v) => setFData(mascaraData(v))} placeholder="DD/MM/AAAA" placeholderTextColor="#bbb" keyboardType="numeric" maxLength={10} />
-            <Text style={styles.lab}>Horario *</Text>
-            <TextInput style={styles.inp} value={fHora} onChangeText={(v) => setFHora(mascaraHora(v))} placeholder="HH:MM" placeholderTextColor="#bbb" keyboardType="numeric" maxLength={5} />
-            <Text style={styles.lab}>Legenda (opcional)</Text>
-            <TextInput style={styles.inp} value={fTitulo} onChangeText={setFTitulo} placeholder="Ex.: Prova de Matematica" placeholderTextColor="#bbb" maxLength={120} />
-            <Text style={styles.lab}>Cor do lembrete</Text>
-            <View style={styles.cores}>
-              {CORES.map((c) => (
-                <Pressable key={c.cor} onPress={() => setFCor(c.cor)} style={[styles.cor, fCor === c.cor && styles.corSel]}>
-                  <View style={[styles.corDot, { backgroundColor: c.cor }]} />
-                  <Text style={styles.corTxt}>{c.label}</Text>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <Text style={styles.sheetTit}>{editId ? 'Editar tarefa' : 'Nova tarefa'}</Text>
+              <Text style={styles.sheetSub}>Prova, simulado ou qualquer outra atividade.</Text>
+
+              <Text style={styles.lab}>Tipo</Text>
+              <View style={styles.cores}>
+                {TIPOS.map((t) => (
+                  <Pressable key={t.nome} onPress={() => escolherTipo(t)} style={[styles.cor, fTipo === t.nome && styles.corSel]}>
+                    <View style={[styles.corDot, { backgroundColor: t.cor }]} />
+                    <Text style={styles.corTxt}>{t.nome}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              <Text style={styles.lab}>Título *</Text>
+              <TextInput style={styles.inp} value={fTitulo} onChangeText={setFTitulo} placeholder="Ex.: Prova de Matemática" placeholderTextColor="#bbb" maxLength={120} />
+
+              <Text style={styles.lab}>Data *</Text>
+              <TextInput style={styles.inp} value={fData} onChangeText={(v) => setFData(mascaraData(v))} placeholder="DD/MM/AAAA" placeholderTextColor="#bbb" keyboardType="numeric" maxLength={10} />
+
+              <Text style={styles.lab}>Horário (opcional)</Text>
+              <TextInput style={styles.inp} value={fHora} onChangeText={(v) => setFHora(mascaraHora(v))} placeholder="HH:MM" placeholderTextColor="#bbb" keyboardType="numeric" maxLength={5} />
+
+              <Text style={styles.lab}>Cor</Text>
+              <View style={styles.cores}>
+                {CORES.map((c) => (
+                  <Pressable key={c.cor} onPress={() => setFCor(c.cor)} style={[styles.cor, fCor === c.cor && styles.corSel]}>
+                    <View style={[styles.corDot, { backgroundColor: c.cor }]} />
+                    <Text style={styles.corTxt}>{c.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              <Text style={styles.lab}>Descrição (opcional)</Text>
+              <TextInput style={[styles.inp, styles.multi]} value={fDesc} onChangeText={setFDesc} placeholder="Ex.: Revisar termodinâmica" placeholderTextColor="#bbb" multiline maxLength={300} />
+
+              <View style={styles.btns}>
+                <Pressable onPress={fechar} style={styles.cancel} disabled={salvando}>
+                  <Text style={styles.cancelTxt}>Cancelar</Text>
                 </Pressable>
-              ))}
-            </View>
-            <Text style={styles.lab}>Descricao (opcional)</Text>
-            <TextInput style={[styles.inp, styles.multi]} value={fDesc} onChangeText={setFDesc} placeholder="Detalhe opcional" placeholderTextColor="#bbb" multiline maxLength={300} />
-            <View style={styles.btns}>
-              <Pressable onPress={fechar} style={styles.cancel} disabled={salvando}>
-                <Text style={styles.cancelTxt}>Cancelar</Text>
-              </Pressable>
-              <Pressable onPress={salvar} style={styles.ok} disabled={salvando}>
-                <Text style={styles.okTxt}>{salvando ? 'Salvando' : editId ? 'Salvar' : 'Criar'}</Text>
-              </Pressable>
-            </View>
+                <Pressable onPress={salvar} style={styles.ok} disabled={salvando}>
+                  <Text style={styles.okTxt}>{salvando ? 'Salvando...' : editId ? 'Salvar' : 'Criar'}</Text>
+                </Pressable>
+              </View>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -467,39 +547,39 @@ const styles = StyleSheet.create({
   nav: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#f6e9fc', alignItems: 'center', justifyContent: 'center' },
   hoje: { paddingHorizontal: 10, height: 30, borderRadius: 15, backgroundColor: '#fff', borderWidth: 1, borderColor: '#eadcf1', alignItems: 'center', justifyContent: 'center' },
   hojeTxt: { fontSize: 12, fontWeight: '700', color: ROXO },
-  faixa: { flexDirection: 'row', marginTop: 10, gap: 4 },
-  dia: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 10 },
-  diaSel: { backgroundColor: '#f6e9fc' },
-  diaSem: { fontSize: 10, color: '#888', fontWeight: '700' },
-  diaSemSel: { color: ROXO },
-  diaNum: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 2, backgroundColor: '#eee' },
-  diaNumHoje: { backgroundColor: ROXO },
-  diaNumSel: { backgroundColor: ROXO },
-  diaNumTxt: { fontSize: 13, fontWeight: '800', color: '#444' },
-  diaNumTxtClaro: { color: '#fff' },
-  pontos: { flexDirection: 'row', alignItems: 'center', marginTop: 3, height: 12 },
+
+  faixaLabels: { flexDirection: 'row', marginTop: 12, gap: 6 },
+  diaSem: { flex: 1, textAlign: 'center', fontSize: 10, color: '#888', fontWeight: '700' },
+  faixa: { flexDirection: 'row', marginTop: 6, gap: 6 },
+  cel: { flex: 1, height: 52, borderRadius: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: '#eadcf1', alignItems: 'center', justifyContent: 'center' },
+  celHoje: { borderColor: ROXO, borderWidth: 2 },
+  celSel: { backgroundColor: ROXO, borderColor: ROXO },
+  celNum: { fontSize: 15, fontWeight: '700', color: '#2b1b33' },
+  celNumSel: { color: '#fff' },
+  pontos: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 4, height: 8 },
   ponto: { width: 6, height: 6, borderRadius: 3, marginHorizontal: 1 },
-  extra: { fontSize: 9, color: '#888', marginLeft: 2 },
-  listaTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 },
-  listaTitulo: { fontSize: 13, fontWeight: '700', color: '#2b1b33' },
-  add: { flexDirection: 'row', alignItems: 'center', backgroundColor: ROXO, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, gap: 4 },
-  addTxt: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  load: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 14, justifyContent: 'center' },
-  loadTxt: { color: '#666', fontSize: 12 },
-  vazio: { alignItems: 'center', paddingVertical: 16 },
-  vazioTxt: { color: '#666', fontSize: 12, marginTop: 6 },
-  vazioLink: { color: ROXO, fontSize: 12, fontWeight: '700', marginTop: 4 },
-  lista: { marginTop: 8, gap: 8 },
-  item: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#eadcf1', borderLeftWidth: 4, padding: 8, gap: 8 },
-  itemOk: { opacity: 0.7 },
-  dot: { width: 10, height: 10, borderRadius: 5 },
+  pontoSel: { borderWidth: 1, borderColor: '#fff' },
+
+  divisor: { height: 1, backgroundColor: '#eadcf1', marginTop: 14 },
+  listaTitulo: { fontSize: 14, fontWeight: '800', color: '#2b1b33', marginTop: 14 },
+  vazioTxt: { color: '#666', fontSize: 12, marginTop: 10 },
+  lista: { marginTop: 10, gap: 8 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  dot: { width: 14, height: 14, borderRadius: 7 },
   itemTxt: { flex: 1 },
-  itemNome: { fontSize: 13, fontWeight: '700', color: '#2b1b33' },
-  itemSub: { fontSize: 11, color: '#666', marginTop: 1 },
+  itemNome: { fontSize: 14, fontWeight: '700', color: '#2b1b33' },
+  itemSub: { fontSize: 12, color: '#666', marginTop: 1 },
   riscado: { textDecorationLine: 'line-through', color: '#999' },
-  check: { padding: 2 },
+  check: { width: 24, alignItems: 'center', justifyContent: 'center' },
   checkOff: { width: 20, height: 20, borderRadius: 10, borderWidth: 2 },
+  badge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10 },
+  badgeTxt: { fontSize: 11, fontWeight: '700' },
   ico: { padding: 4 },
+
+  addBloco: { alignItems: 'center', paddingVertical: 16, marginTop: 8 },
+  addTitulo: { fontSize: 14, fontWeight: '800', color: '#2b1b33', marginTop: 6 },
+  addSub: { fontSize: 12, color: '#666', marginTop: 3, textAlign: 'center' },
+
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: '#fff', borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, maxHeight: '90%' },
   sheetTit: { fontSize: 16, fontWeight: '800', color: '#2b1b33' },

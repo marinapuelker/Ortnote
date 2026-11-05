@@ -1,70 +1,121 @@
-import { auth, db } from '../firebase';
-import { collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
-import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Serviço de tarefas/lembretes do ORTNOTE
-//
-// Cada tarefa segue o formato:
-//   { id, uid, titulo, descricao, data: 'AAAA-MM-DD', hora, cor, concluida, createdAt }
-//
-// A coleção 'tarefas' é consultada assincronamente e reage aos eventos do
-// Firestore (onSnapshot), então o calendário sempre mostra o estado mais
-// recente sem precisar recarregar a página.
+// Serviço simples de tarefas para ORTNOTE
+// Armazena tarefas e comentários localmente via AsyncStorage.
+// Formato: { id, titulo, descricao, data: 'AAAA-MM-DD', hora, cor, concluida,
+//            comentarios: [{ id, texto, createdAt }], createdAt }
 
-// Escuta as tarefas do usuário autenticado e notifica o callback.
-export function ouvirTarefas(uid, onChange, onError) {
-  if (!uid) return () => {};
+const TASKS_KEY = '@ortnote_tasks';
 
-  const q = query(collection(db, 'tarefas'), where('uid', '==', uid));
-
-  return onSnapshot(
-    q,
-    (snap) => {
-      const map = {};
-      for (const docSnap of snap.docs) {
-        map[docSnap.id] = { id: docSnap.id, ...docSnap.data() };
-      }
-      onChange(Object.values(map));
-    },
-    (erro) => {
-      console.log('Erro ao listar tarefas:', erro.message);
-      if (onError) onError(erro);
-    }
-  );
+// Gerador simples de IDs
+function gerarId() {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
 }
 
-// Cria ou atualiza uma tarefa.
-export async function salvarTarefa(tarefa) {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Você precisa estar logado para gerenciar tarefas.');
+// Carrega todas as tarefas do AsyncStorage
+export async function carregarTarefas() {
+  try {
+    const dados = await AsyncStorage.getItem(TASKS_KEY);
+    return dados ? JSON.parse(dados) : [];
+  } catch (e) {
+    console.log('Erro ao carregar tarefas:', e.message);
+    return [];
+  }
+}
 
-  const dados = {
-    titulo: tarefa.titulo,
-    descricao: tarefa.descricao,
-    data: tarefa.data,
-    hora: tarefa.hora,
-    cor: tarefa.cor,
-    concluida: Boolean(tarefa.concluida),
-    editadoEm: serverTimestamp(),
-    uid: user.uid,
+// Salva todas as tarefas no AsyncStorage
+async function salvarTarefasNoStorage(tarefas) {
+  try {
+    await AsyncStorage.setItem(TASKS_KEY, JSON.stringify(tarefas));
+  } catch (e) {
+    console.log('Erro ao salvar tarefas:', e.message);
+  }
+}
+
+// Casca de tarefa padrão
+function tarefaPadrao({ id, titulo, descricao, data, hora, cor, concluida, createdAt }) {
+  return {
+    id: id || gerarId(),
+    titulo: titulo || '',
+    descricao: descricao || '',
+    data: data || '',
+    hora: hora || '',
+    cor: cor || '#9e2ad3',
+    concluida: Boolean(concluida),
+    comentarios: [],
+    createdAt: createdAt || new Date().toISOString(),
   };
+}
 
-  if (tarefa.id) {
-    await updateDoc(doc(db, 'tarefas', tarefa.id), dados);
-    return tarefa.id;
+// Salva uma tarefa (cria ou atualiza)
+export async function salvarTarefa(tarefa) {
+  const tarefas = await carregarTarefas();
+  const temId = tarefa.id && tarefas.some(t => t.id === tarefa.id);
+
+  if (temId) {
+    const idx = tarefas.findIndex(t => t.id === tarefa.id);
+    if (idx !== -1) {
+      tarefas[idx] = { ...tarefas[idx], ...tarefa };
+    }
+  } else {
+    const nova = tarefaPadrao(tarefa);
+    tarefas.push(nova);
   }
 
-  const ref = await addDoc(collection(db, 'tarefas'), {
-    ...dados,
-    concluida: false,
-    createdAt: serverTimestamp(),
-  });
-  return ref.id;
+  await salvarTarefasNoStorage(tarefas);
+  return tarefa.id || tarefas[tarefas.length - 1].id;
 }
 
-// Remove uma tarefa.
+// Remove uma tarefa
 export async function excluirTarefa(id) {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Você precisa estar logado para gerenciar tarefas.');
-  await deleteDoc(doc(db, 'tarefas', id));
+  const tarefas = await carregarTarefas();
+  const novasTarefas = tarefas.filter(t => t.id !== id);
+  await salvarTarefasNoStorage(novasTarefas);
+}
+
+// Alterna o estado de conclusão
+export async function alternarConclusao(id) {
+  const tarefas = await carregarTarefas();
+  const tarefa = tarefas.find(t => t.id === id);
+  if (tarefa) {
+    tarefa.concluida = !tarefa.concluida;
+    await salvarTarefasNoStorage(tarefas);
+  }
+}
+
+// Adiciona um comentário a uma tarefa
+export async function adicionarComentario(tarefaId, texto) {
+  const tarefas = await carregarTarefas();
+  const tarefa = tarefas.find(t => t.id === tarefaId);
+  if (tarefa) {
+    const comentario = {
+      id: gerarId(),
+      texto: texto.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    tarefa.comentarios = [...(tarefa.comentarios || []), comentario];
+    await salvarTarefasNoStorage(tarefas);
+  }
+}
+
+// Remove um comentário
+export async function removerComentario(tarefaId, comentarioId) {
+  const tarefas = await carregarTarefas();
+  const tarefa = tarefas.find(t => t.id === tarefaId);
+  if (tarefa) {
+    tarefa.comentarios = (tarefa.comentarios || []).filter(c => c.id !== comentarioId);
+    await salvarTarefasNoStorage(tarefas);
+  }
+}
+
+// Lista tarefas filtradas por data (opcional)
+export async function tarefasPorData(data) {
+  const tarefas = await carregarTarefas();
+  return tarefas.filter(t => t.data === data);
+}
+
+// Obtém tarefa por ID
+export async function obterTarefa(id) {
+  const tarefas = await carregarTarefas();
+  return tarefas.find(t => t.id === id);
 }
