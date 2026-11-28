@@ -1,18 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-// Serviço simples de tarefas para ORTNOTE
-// Armazena tarefas e comentários localmente via AsyncStorage.
-// Formato: { id, titulo, descricao, data: 'AAAA-MM-DD', hora, cor, concluida,
-//            comentarios: [{ id, texto, createdAt }], createdAt }
-
 const TASKS_KEY = '@ortnote_tasks';
 
-// Gerador simples de IDs
+
 function gerarId() {
   return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
 }
 
-// Carrega todas as tarefas do AsyncStorage
 export async function carregarTarefas() {
   try {
     const dados = await AsyncStorage.getItem(TASKS_KEY);
@@ -23,7 +16,6 @@ export async function carregarTarefas() {
   }
 }
 
-// Salva todas as tarefas no AsyncStorage
 async function salvarTarefasNoStorage(tarefas) {
   try {
     await AsyncStorage.setItem(TASKS_KEY, JSON.stringify(tarefas));
@@ -32,7 +24,6 @@ async function salvarTarefasNoStorage(tarefas) {
   }
 }
 
-// Casca de tarefa padrão
 function tarefaPadrao({ id, titulo, descricao, data, hora, cor, concluida, createdAt }) {
   return {
     id: id || gerarId(),
@@ -47,7 +38,6 @@ function tarefaPadrao({ id, titulo, descricao, data, hora, cor, concluida, creat
   };
 }
 
-// Salva uma tarefa (cria ou atualiza)
 export async function salvarTarefa(tarefa) {
   const tarefas = await carregarTarefas();
   const temId = tarefa.id && tarefas.some(t => t.id === tarefa.id);
@@ -66,14 +56,12 @@ export async function salvarTarefa(tarefa) {
   return tarefa.id || tarefas[tarefas.length - 1].id;
 }
 
-// Remove uma tarefa
 export async function excluirTarefa(id) {
   const tarefas = await carregarTarefas();
   const novasTarefas = tarefas.filter(t => t.id !== id);
   await salvarTarefasNoStorage(novasTarefas);
 }
 
-// Alterna o estado de conclusão
 export async function alternarConclusao(id) {
   const tarefas = await carregarTarefas();
   const tarefa = tarefas.find(t => t.id === id);
@@ -83,7 +71,6 @@ export async function alternarConclusao(id) {
   }
 }
 
-// Adiciona um comentário a uma tarefa
 export async function adicionarComentario(tarefaId, texto) {
   const tarefas = await carregarTarefas();
   const tarefa = tarefas.find(t => t.id === tarefaId);
@@ -98,7 +85,6 @@ export async function adicionarComentario(tarefaId, texto) {
   }
 }
 
-// Remove um comentário
 export async function removerComentario(tarefaId, comentarioId) {
   const tarefas = await carregarTarefas();
   const tarefa = tarefas.find(t => t.id === tarefaId);
@@ -108,13 +94,11 @@ export async function removerComentario(tarefaId, comentarioId) {
   }
 }
 
-// Lista tarefas filtradas por data (opcional)
 export async function tarefasPorData(data) {
   const tarefas = await carregarTarefas();
   return tarefas.filter(t => t.data === data);
 }
 
-// Obtém tarefa por ID
 export async function obterTarefa(id) {
   const tarefas = await carregarTarefas();
   return tarefas.find(t => t.id === id);

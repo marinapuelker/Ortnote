@@ -67,7 +67,7 @@ export default function App() {
             height: 60,
             paddingBottom: 8,
             paddingTop: 8,
-            marginBottom: 40,
+            marginBottom: 5,
             },
 
 
