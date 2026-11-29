@@ -91,7 +91,6 @@ export default function NovoPostScreen({ navigation }) {
   try {
     setEnviando(true);
     await criarPost(arquivo, { materia, serie, tipo, descricao });
-
     setMateria(null);
     setSerie(null);
     setTipo(null);
@@ -108,8 +107,6 @@ export default function NovoPostScreen({ navigation }) {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.titulo}>Nova publicação</Text>
-
-      {/* MATÉRIA */}
       <View style={styles.secao}>
         <Text style={styles.rotulo}>Matéria <Text style={styles.obrig}>*</Text></Text>
         <View style={styles.chips}>
@@ -134,8 +131,6 @@ export default function NovoPostScreen({ navigation }) {
           })}
         </View>
       </View>
-
-      {/* SÉRIE */}
       <View style={styles.secao}>
         <Text style={styles.rotulo}>Série <Text style={styles.obrig}>*</Text></Text>
         <View style={styles.chips}>
@@ -153,8 +148,6 @@ export default function NovoPostScreen({ navigation }) {
           })}
         </View>
       </View>
-
-      {/* TIPO DE ARQUIVO */}
       <View style={styles.secao}>
         <Text style={styles.rotulo}>Tipo de arquivo <Text style={styles.obrig}>*</Text></Text>
         <View style={styles.tipos}>
@@ -175,8 +168,6 @@ export default function NovoPostScreen({ navigation }) {
           </TouchableOpacity>
         </View>
       </View>
-
-      {/* ARQUIVO */}
       <View style={styles.secao}>
         <Text style={styles.rotulo}>Arquivo <Text style={styles.obrig}>*</Text></Text>
 
@@ -210,8 +201,6 @@ export default function NovoPostScreen({ navigation }) {
           </View>
         )}
       </View>
-
-      {/* DESCRIÇÃO (opcional) */}
       <View style={styles.secao}>
         <Text style={styles.rotulo}>Descrição</Text>
         <TextInput
@@ -243,10 +232,20 @@ export default function NovoPostScreen({ navigation }) {
 const ROXO = '#9e2ad3';
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f6f2f8' },
-  content: { padding: 16, paddingBottom: 120 },
-  titulo: { fontSize: 24, fontWeight: 'bold', marginBottom: 16, color: '#2b1b33' },
-
+  container: { 
+    flex: 1, 
+    backgroundColor: '#f6f2f8' 
+  },
+  content: { 
+    padding: 16, 
+    paddingBottom: 120 
+  },
+  titulo: { 
+    fontSize: 24, 
+    fontWeight: 'bold', 
+    marginBottom: 16, 
+    color: '#2b1b33' 
+  },
   secao: {
     backgroundColor: '#fff',
     borderRadius: 16,
@@ -255,10 +254,21 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#eadcf1',
   },
-  rotulo: { fontSize: 14, fontWeight: '700', color: '#2b1b33', marginBottom: 12 },
-  obrig: { color: '#e53935' },
+  rotulo: { 
+    fontSize: 14, 
+    fontWeight: '700', 
+    color: '#2b1b33', 
+    marginBottom: 12 
+  },
+  obrig: { 
+    color: '#e53935' 
+  },
 
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chips: { 
+    flexDirection: 'row', 
+    flexWrap: 'wrap', 
+    gap: 8 
+  },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -268,13 +278,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     backgroundColor: '#fff',
   },
-  ponto: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
-  chipTexto: { fontSize: 14, color: '#333', fontWeight: '500' },
-  chipTextoAtivo: { color: '#fff', fontWeight: '700' },
-  chipSerie: { borderColor: '#cdb4db' },
-  chipSerieAtivo: { backgroundColor: ROXO, borderColor: ROXO },
+  ponto: { 
+    width: 8, 
+    height: 8, 
+    borderRadius: 4, 
+    marginRight: 6 
+  },
+  chipTexto: { 
+    fontSize: 14, 
+    color: '#333', 
+    fontWeight: '500' 
+  },
+  chipTextoAtivo: { 
+    color: '#fff', 
+    fontWeight: '700' 
+  },
+  chipSerie: { 
+    borderColor: '#cdb4db' 
+  },
+  chipSerieAtivo: { 
+    backgroundColor: ROXO, 
+    borderColor: ROXO },
 
-  tipos: { flexDirection: 'row', gap: 12 },
+  tipos: { 
+    flexDirection: 'row', 
+    gap: 12 
+  },
   cartaoTipo: {
     flex: 1,
     alignItems: 'center',
@@ -286,10 +315,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     gap: 6,
   },
-  cartaoTipoAtivo: { borderColor: ROXO, backgroundColor: '#f6e9fc' },
-  tipoTexto: { fontWeight: '700', color: '#2b1b33' },
-
-  dica: { color: '#888' },
+  cartaoTipoAtivo: { 
+    borderColor: ROXO, 
+    backgroundColor: '#f6e9fc' 
+  },
+  tipoTexto: { 
+    fontWeight: '700', 
+    color: '#2b1b33' 
+  },
+  dica: { 
+    color: '#888' 
+  },
   areaArquivo: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -301,9 +337,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#fbf5fe',
     gap: 8,
   },
-  areaTexto: { color: ROXO, fontWeight: '600' },
-  preview: { width: '100%', aspectRatio: 1, borderRadius: 12 },
-  trocar: { color: ROXO, fontWeight: '600', marginTop: 8, textAlign: 'center' },
+  areaTexto: { 
+    color: ROXO, 
+    fontWeight: '600' },
+  preview: { 
+    width: '100%', 
+    aspectRatio: 1, 
+    borderRadius: 12 },
+  trocar: { 
+    color: ROXO, 
+    fontWeight: '600', 
+    marginTop: 8, 
+    textAlign: 'center' 
+  },
   pdfLinha: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -312,8 +358,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#fbf5fe',
   },
-  pdfNome: { flex: 1, color: '#2b1b33', fontWeight: '500' },
-
+  pdfNome: { 
+    flex: 1, 
+    color: '#2b1b33', 
+    fontWeight: '500' 
+  },
   input: {
     minHeight: 80,
     backgroundColor: '#f1ecf4',
@@ -322,14 +371,23 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textAlignVertical: 'top',
   },
-
-  faltando: { color: '#e53935', marginBottom: 10, textAlign: 'center' },
+  faltando: { 
+    color: '#e53935', 
+    marginBottom: 10, 
+    textAlign: 'center' 
+  },
   botao: {
     backgroundColor: ROXO,
     borderRadius: 30,
     paddingVertical: 16,
     alignItems: 'center',
   },
-  botaoDesativado: { backgroundColor: '#d9b8ea' },
-  botaoTexto: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+  botaoDesativado: { 
+    backgroundColor: '#d9b8ea' 
+  },
+  botaoTexto: { 
+    color: '#fff', 
+    fontSize: 16, 
+    fontWeight: 'bold' 
+  },
 });

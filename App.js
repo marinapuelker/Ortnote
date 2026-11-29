@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, View, Pressable } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator, BottomTabBar } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
@@ -52,13 +52,13 @@ export default function App() {
           headerShown: true,
           header: () => <TopHeader navigation={navigation} />,
 
-          tabBarActiveTintColor: '#9e2ad3',
+          tabBarActiveTintColor: '#731d9b',
           tabBarInactiveTintColor: '#a5a5a5',
           tabBarShowLabel: false,
 
           tabBarBackground: () => (
             <LinearGradient
-              colors={['#ffe08a', '#fdc775', '#f9a94a']}
+              colors={['#ffe08a', '#fcc066', '#f9a94a']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={{ flex: 1 }}
@@ -112,26 +112,36 @@ export default function App() {
           name="NovoPost"
           component={NovoPost}
           options={{
-            tabBarButton: (props) => (
-              <TouchableOpacity
-                onPress={props.onPress}
-                activeOpacity={0.8}
-                style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <View
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 24,
-                    backgroundColor: '#9e2ad3',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
+            tabBarButton: (props) => {
+              const aberta = !!props.accessibilityState?.selected;
+
+              return (
+                <Pressable
+                  onPress={props.onPress}
+                  style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <Ionicons name="add" size={30} color="#fff" />
-                </View>
-              </TouchableOpacity>
-            ),
+                  {({ pressed }) => {
+                    const preenchido = pressed || aberta;
+                    return (
+                      <View
+                        style={{
+                          width: 42,
+                          height: 42,
+                          borderRadius: 24,
+                          borderWidth: 2,
+                          borderColor: '#9e2ad3',
+                          backgroundColor: preenchido ? '#9e2ad3' : 'transparent',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Ionicons name="add" size={30} color={preenchido ? '#fff' : '#9e2ad3'} />
+                      </View>
+                    );
+                  }}
+                </Pressable>
+              );
+            },
           }}
         />
 
