@@ -4,6 +4,10 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { salvarBiografia, ouvirPerfil } from '../services/perfil';
 
+const COR_TOPO = '#B46DD6';
+const COR_FUNDO = '#DDA0F5';
+const BRANCO = '#fff';
+
 export default function PerfilScreen({ navigation }) {
   const [imagemPerfil, setImagemPerfil] = useState(null);
   const [biografia, setBiografia] = useState('');
@@ -13,12 +17,12 @@ export default function PerfilScreen({ navigation }) {
 
   useEffect(() => {
     return ouvirPerfil((perfil) => setBiografia(perfil.biografia ?? ''));
-  }, []); 
+  }, []);
 
   function comecarEdicao() {
     setRascunho(biografia);
     setEditando(true);
-  }  
+  }
 
   async function salvar() {
     try {
@@ -35,11 +39,11 @@ export default function PerfilScreen({ navigation }) {
   async function escolherFoto() {
     const permissao = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permissao.granted) {
-      alert('Precisamos de permissão para aceder à sua galeria de fotos!');
+      alert('Precisamos de permissão para acessar a sua galeria de fotos!');
       return;
     }
-    let resultado = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaType,
+    const resultado = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
       quality: 1,
@@ -48,136 +52,106 @@ export default function PerfilScreen({ navigation }) {
       setImagemPerfil(resultado.assets[0].uri);
     }
   }
+
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Ionicons name='arrow-back' size={20} color='#B77FD1' />
-        </TouchableOpacity>
-
-        <View style={styles.headerAvatar}>
-          {imagemPerfil ? (
-            <Image source={{ uri: imagemPerfil }} style={styles.headerAvatarImg} />
-          ) : (
-            <Ionicons name="person" size={18} color="#fff" />
-          )}
-        </View>
-      </View>
-
-      <View style={styles.profileRow}>
-        <TouchableOpacity onPress={escolherFoto} activeOpacity={0.8} style={styles.avatarWrapper}>
-          {imagemPerfil ? (
-            <Image source={{ uri: imagemPerfil }} style={styles.avatarImg} />
-          ) : (
-            <Ionicons name='person' size={45} color='#fff' />
-          )}
-        </TouchableOpacity>
-      <View style={styles.plusIcon}>
-        <Ionicons name='add' size={14} color='#B77FD1' />
-      </View>
-
-        <View style={styles.profileInfo}>
-          <Text style={styles.nome}>Nome perfil</Text>
-        </View>
-      </View>
-
-      <View style={styles.diamondsRow}>
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={styles.diamond}>
-            <Ionicons name='add' size={16} color='#fff' style={styles.diamondIcon} />
-          </View>
-        ))}
-      </View>
-
-      <View style={styles.bioBox}>
-        {editando ? (
-          <>
-            <TextInput
-              style={styles.bioInput}
-              value={rascunho}
-              onChangeText={setRascunho}
-              placeholder="Escreva sobre você"
-              placeholderTextColor="rgba(255,255,255,0.7)"
-              multiline
-              maxLength={150}
-              autoFocus
-            />
-            <View style={styles.bioAcoes}>
-              <TouchableOpacity onPress={() => setEditando(false)}>
-                <Text style={styles.bioBotao}>Cancelar</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={salvar} disabled={salvando}>
-                <Text style={[styles.bioBotao, { fontWeight: '700' }]}>
-                  {salvando ? 'Salvando...' : 'Salvar'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </>
-        ) : (
-          <TouchableOpacity style={styles.bioToque} onPress={comecarEdicao} activeOpacity={0.8}>
-            <Text style={styles.bioText}>{biografia || 'Toque para escrever sua biografia'}</Text>
+      <View style={styles.topo}>
+        <View style={styles.linhaTopo}>
+          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
+            <Ionicons name="arrow-back" size={22} color={BRANCO} />
           </TouchableOpacity>
-        )}
-      </View>
-      
-      
+        </View>
 
-      <View style={{ flex: 1 }} />
+        <View style={styles.avatarArea}>
+          <TouchableOpacity onPress={escolherFoto} activeOpacity={0.8} style={styles.avatar}>
+            {imagemPerfil ? (
+              <Image source={{ uri: imagemPerfil }} style={styles.avatarImg} />
+            ) : (
+              <Ionicons name="person" size={44} color="#6b6b6b" />
+            )}
+          </TouchableOpacity>
+          <View style={styles.badgeMais}>
+            <Ionicons name="add" size={12} color={COR_TOPO} />
+          </View>
+        </View>
+
+        <Text style={styles.nome}>Nome perfil</Text>
+
+        <View style={styles.bioBox}>
+          {editando ? (
+            <>
+              <TextInput
+                style={styles.bioInput}
+                value={rascunho}
+                onChangeText={setRascunho}
+                placeholder="Escreva sobre você"
+                placeholderTextColor="rgba(255,255,255,0.7)"
+                multiline
+                maxLength={150}
+                autoFocus
+              />
+              <View style={styles.bioAcoes}>
+                <TouchableOpacity onPress={() => setEditando(false)}>
+                  <Text style={styles.bioBotao}>Cancelar</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={salvar} disabled={salvando}>
+                  <Text style={[styles.bioBotao, { fontWeight: '700' }]}>
+                    {salvando ? 'Salvando...' : 'Salvar'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </>
+          ) : (
+            <TouchableOpacity style={styles.bioToque} onPress={comecarEdicao} activeOpacity={0.8}>
+              <Text style={styles.bioTexto}>{biografia || 'Biografia'}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
+      <View style={styles.corpo}>
+        <View style={styles.losangos}>
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={styles.losango}>
+              <Ionicons name="add" size={22} color={BRANCO} style={styles.losangoIcone} />
+            </View>
+          ))}
+        </View>
+      </View>
     </View>
   );
 }
 
-const BACKGROUND = '#DCA8E8';
-const HEADER_BG = '#a24cbe';
-const WHITE_TRANSPARENT = 'rgba(255,255,255,0.35)';
-
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    backgroundColor: BACKGROUND 
+  container: {
+    flex: 1,
+    backgroundColor: COR_FUNDO,
   },
-  header: {
+
+  topo: {
+    backgroundColor: COR_TOPO,
+    paddingTop: 45,
+    paddingHorizontal: 20,
+    paddingBottom: 24,
+    alignItems: 'center',
+  },
+  linhaTopo: {
+    width: '100%',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: HEADER_BG,
-    paddingHorizontal: 16,
-    paddingTop: 45,
-    paddingBottom: 12,
   },
-  backButton: {
-    backgroundColor: '#fff',
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    justifyContent: 'center',
-    alignItems: 'center',
+
+  avatarArea: {
+    marginTop: 16,
+    width: 90,
+    height: 90,
   },
-  headerAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: '#bbb',
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  headerAvatarImg: {
-    width: '100%',
-    height: '100%',
-  },
-  profileRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    marginTop: 70,
-    marginLeft: 110,
-  },
-  avatarWrapper: {
-    width: 75,
-    height: 75,
-    borderRadius: 37.5,
-    backgroundColor: WHITE_TRANSPARENT,
+  avatar: {
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: '#d9d9d9',
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
@@ -186,59 +160,84 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  plusIcon: {
+  badgeMais: {
     position: 'absolute',
-    bottom: 1,
-    left: 2,
-    backgroundColor: '#fff',
+    bottom: 2,
+    left: 10,
+    width: 20,
+    height: 20,
     borderRadius: 10,
-    padding: 1,
-    zIndex: 2,
-    marginLeft: 20,
+    backgroundColor: BRANCO,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  profileInfo: { marginLeft: 14 },
-  nome: { color: '#fff', fontSize: 22, fontWeight: '600' },
-  diamondsRow: {
+
+  nome: {
+    color: BRANCO,
+    fontSize: 20,
+    fontWeight: '700',
+    marginTop: 10,
+  },
+
+  bioBox: {
+    alignSelf: 'stretch',
+    marginTop: 16,
+    marginHorizontal: 10,
+    minHeight: 80,
+    borderWidth: 1.5,
+    borderColor: BRANCO,
+    borderRadius: 14,
+    padding: 12,
+  },
+  bioToque: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  bioTexto: {
+    color: BRANCO,
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  bioInput: {
+    color: BRANCO,
+    fontSize: 14,
+    minHeight: 50,
+    textAlign: 'center',
+    textAlignVertical: 'top',
+    outlineStyle: 'none',
+  },
+  bioAcoes: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 20,
+    marginTop: 8,
+  },
+  bioBotao: {
+    color: BRANCO,
+    fontSize: 14,
+  },
+
+  corpo: {
+    flex: 1,
+    paddingTop: 30,
+  },
+  losangos: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 28,
-    marginTop: 24,
-    marginBottom: 24,
+    gap: 36,
   },
-  diamond: {
-    width: 34,
-    height: 34,
-    borderWidth: 1.5,
-    marginTop: 10,
-    borderColor: '#fff',
+  losango: {
+    width: 44,
+    height: 44,
+    borderWidth: 2,
+    borderColor: BRANCO,
     transform: [{ rotate: '45deg' }],
     justifyContent: 'center',
     alignItems: 'center',
   },
-  diamondIcon: { transform: [{ rotate: '-45deg' }] },
-  bioBox: {
-    borderWidth: 1.5,
-    borderColor: '#fff',
-    borderRadius: 14,
-    marginTop: 20,
-    marginHorizontal: 30,
-    minHeight: 100,
-    padding: 12,
+  losangoIcone: {
+    transform: [{ rotate: '-45deg' }],
   },
-  bioToque: { 
-    flex: 1, 
-    justifyContent: 
-    'center', 
-    alignItems: 'center' 
-  },
-  bioInput: {
-    color: '#fff',
-    fontSize: 14,
-    minHeight: 60,
-    textAlignVertical: 'top',
-    outlineStyle: 'none',
-},
-  bioAcoes: { flexDirection: 'row', justifyContent: 'flex-end', gap: 20, marginTop: 8 },
-  bioBotao: { color: '#fff', fontSize: 14 },
-  bioText: { color: '#fff', fontSize: 13 },
 });
