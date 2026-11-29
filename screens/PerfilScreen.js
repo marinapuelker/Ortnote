@@ -1,10 +1,37 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { salvarBiografia, ouvirPerfil } from '../services/perfil';
 
 export default function PerfilScreen({ navigation }) {
   const [imagemPerfil, setImagemPerfil] = useState(null);
+  const [biografia, setBiografia] = useState('');
+  const [editando, setEditando] = useState(false);
+  const [rascunho, setRascunho] = useState('');
+  const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => {
+    return ouvirPerfil((perfil) => setBiografia(perfil.biografia ?? ''));
+  }, []); 
+
+  function comecarEdicao() {
+    setRascunho(biografia);
+    setEditando(true);
+  }  
+
+  async function salvar() {
+    try {
+      setSalvando(true);
+      await salvarBiografia(rascunho);
+      setEditando(false);
+    } catch (e) {
+      alert('Não foi possível salvar: ' + e.message);
+    } finally {
+      setSalvando(false);
+    }
+  }
+
   async function escolherFoto() {
     const permissao = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permissao.granted) {
@@ -63,8 +90,37 @@ export default function PerfilScreen({ navigation }) {
       </View>
 
       <View style={styles.bioBox}>
-        <Text style={styles.bioText}>Biografia</Text>
+        {editando ? (
+          <>
+            <TextInput
+              style={styles.bioInput}
+              value={rascunho}
+              onChangeText={setRascunho}
+              placeholder="Escreva sobre você"
+              placeholderTextColor="rgba(255,255,255,0.7)"
+              multiline
+              maxLength={150}
+              autoFocus
+            />
+            <View style={styles.bioAcoes}>
+              <TouchableOpacity onPress={() => setEditando(false)}>
+                <Text style={styles.bioBotao}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={salvar} disabled={salvando}>
+                <Text style={[styles.bioBotao, { fontWeight: '700' }]}>
+                  {salvando ? 'Salvando...' : 'Salvar'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        ) : (
+          <TouchableOpacity style={styles.bioToque} onPress={comecarEdicao} activeOpacity={0.8}>
+            <Text style={styles.bioText}>{biografia || 'Toque para escrever sua biografia'}</Text>
+          </TouchableOpacity>
+        )}
       </View>
+      
+      
 
       <View style={{ flex: 1 }} />
     </View>
@@ -167,8 +223,22 @@ const styles = StyleSheet.create({
     marginTop: 20,
     marginHorizontal: 30,
     minHeight: 100,
-    justifyContent: 'center',
-    alignItems: 'center',
+    padding: 12,
   },
+  bioToque: { 
+    flex: 1, 
+    justifyContent: 
+    'center', 
+    alignItems: 'center' 
+  },
+  bioInput: {
+    color: '#fff',
+    fontSize: 14,
+    minHeight: 60,
+    textAlignVertical: 'top',
+    outlineStyle: 'none',
+},
+  bioAcoes: { flexDirection: 'row', justifyContent: 'flex-end', gap: 20, marginTop: 8 },
+  bioBotao: { color: '#fff', fontSize: 14 },
   bioText: { color: '#fff', fontSize: 13 },
 });
