@@ -21,7 +21,7 @@ const MATERIAS = [
 
 const SERIES = [
   '6º ano', '7º ano', '8º ano', '9º ano',
-  '1º ano EM', '2º ano EM', '3º ano EM',
+  '1ª série', '2ª série', '3ª série',
 ];
 
 export default function NovoPostScreen({ navigation }) {
