@@ -147,7 +147,6 @@ export default function HolidayCalendar() {
     return () => unsub && unsub();
   }, []);
 
-  // Feriados: busca o(s) ano(s) que a semana exibida atravessa
   const anoIni = semanaInicio.getFullYear();
   const anoFim = useMemo(() => {
     const f = new Date(semanaInicio);
@@ -172,7 +171,6 @@ export default function HolidayCalendar() {
     };
   }, [anoIni, anoFim]);
 
-  // Tarefas: carrega ao logar e sempre que algo muda (criar, editar, concluir, excluir)
   const recarregar = useCallback(async () => {
     if (!uid) {
       setTarefas([]);
@@ -538,63 +536,311 @@ export default function HolidayCalendar() {
 }
 
 const styles = StyleSheet.create({
-  card: { width: '100%', backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#eadcf1', padding: 12, marginTop: 12 },
-  topo: { backgroundColor: '#fbf5fe', borderRadius: 10, padding: 10 },
-  topoLinha: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  titulo: { fontSize: 16, fontWeight: '800', color: '#2b1b33' },
-  sub: { fontSize: 12, color: '#666', marginTop: 2 },
-  topoBtns: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  nav: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#f6e9fc', alignItems: 'center', justifyContent: 'center' },
-  hoje: { paddingHorizontal: 10, height: 30, borderRadius: 15, backgroundColor: '#fff', borderWidth: 1, borderColor: '#eadcf1', alignItems: 'center', justifyContent: 'center' },
-  hojeTxt: { fontSize: 12, fontWeight: '700', color: ROXO },
+  card: {
+    width: '100%',
+    backgroundColor: '#fff',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#eadcf1',
+    padding: 12,
+    marginTop: 12,
+  },
+  topo: {
+    backgroundColor: '#fbf5fe',
+    borderRadius: 10,
+    padding: 10,
+  },
+  topoLinha: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  titulo: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#2b1b33',
+  },
+  sub: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 2,
+  },
+  topoBtns: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  nav: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#f6e9fc',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hoje: {
+    paddingHorizontal: 10,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#eadcf1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hojeTxt: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: ROXO,
+  },
 
-  faixaLabels: { flexDirection: 'row', marginTop: 12, gap: 6 },
-  diaSem: { flex: 1, textAlign: 'center', fontSize: 10, color: '#888', fontWeight: '700' },
-  faixa: { flexDirection: 'row', marginTop: 6, gap: 6 },
-  cel: { flex: 1, height: 52, borderRadius: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: '#eadcf1', alignItems: 'center', justifyContent: 'center' },
-  celHoje: { borderColor: ROXO, borderWidth: 2 },
-  celSel: { backgroundColor: ROXO, borderColor: ROXO },
-  celNum: { fontSize: 15, fontWeight: '700', color: '#2b1b33' },
-  celNumSel: { color: '#fff' },
-  pontos: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 4, height: 8 },
-  ponto: { width: 6, height: 6, borderRadius: 3, marginHorizontal: 1 },
-  pontoSel: { borderWidth: 1, borderColor: '#fff' },
+  faixaLabels: {
+    flexDirection: 'row',
+    marginTop: 12,
+    gap: 6,
+  },
+  diaSem: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 10,
+    color: '#888',
+    fontWeight: '700',
+  },
+  faixa: {
+    flexDirection: 'row',
+    marginTop: 6,
+    gap: 6,
+  },
+  cel: {
+    flex: 1,
+    height: 52,
+    borderRadius: 10,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#eadcf1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  celHoje: {
+    borderColor: ROXO,
+    borderWidth: 2,
+  },
+  celSel: {
+    backgroundColor: ROXO,
+    borderColor: ROXO,
+  },
+  celNum: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#2b1b33',
+  },
+  celNumSel: {
+    color: '#fff',
+  },
+  pontos: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+    height: 8,
+  },
+  ponto: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginHorizontal: 1,
+  },
+  pontoSel: {
+    borderWidth: 1,
+    borderColor: '#fff',
+  },
 
-  divisor: { height: 1, backgroundColor: '#eadcf1', marginTop: 14 },
-  listaTitulo: { fontSize: 14, fontWeight: '800', color: '#2b1b33', marginTop: 14 },
-  vazioTxt: { color: '#666', fontSize: 12, marginTop: 10 },
-  lista: { marginTop: 10, gap: 8 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
-  dot: { width: 14, height: 14, borderRadius: 7 },
-  itemTxt: { flex: 1 },
-  itemNome: { fontSize: 14, fontWeight: '700', color: '#2b1b33' },
-  itemSub: { fontSize: 12, color: '#666', marginTop: 1 },
-  riscado: { textDecorationLine: 'line-through', color: '#999' },
-  check: { width: 24, alignItems: 'center', justifyContent: 'center' },
-  checkOff: { width: 20, height: 20, borderRadius: 10, borderWidth: 2 },
-  badge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10 },
-  badgeTxt: { fontSize: 11, fontWeight: '700' },
-  ico: { padding: 4 },
+  divisor: {
+    height: 1,
+    backgroundColor: '#eadcf1',
+    marginTop: 14,
+  },
+  listaTitulo: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#2b1b33',
+    marginTop: 14,
+  },
+  vazioTxt: {
+    color: '#666',
+    fontSize: 12,
+    marginTop: 10,
+  },
+  lista: {
+    marginTop: 10,
+    gap: 8,
+  },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  dot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+  },
+  itemTxt: {
+    flex: 1,
+  },
+  itemNome: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#2b1b33',
+  },
+  itemSub: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 1,
+  },
+  riscado: {
+    textDecorationLine: 'line-through',
+    color: '#999',
+  },
+  check: {
+    width: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkOff: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+  },
+  badge: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  badgeTxt: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  ico: {
+    padding: 4,
+  },
 
-  addBloco: { alignItems: 'center', paddingVertical: 16, marginTop: 8 },
-  addTitulo: { fontSize: 14, fontWeight: '800', color: '#2b1b33', marginTop: 6 },
-  addSub: { fontSize: 12, color: '#666', marginTop: 3, textAlign: 'center' },
+  addBloco: {
+    alignItems: 'center',
+    paddingVertical: 16,
+    marginTop: 8,
+  },
+  addTitulo: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#2b1b33',
+    marginTop: 6,
+  },
+  addSub: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 3,
+    textAlign: 'center',
+  },
 
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, maxHeight: '90%' },
-  sheetTit: { fontSize: 16, fontWeight: '800', color: '#2b1b33' },
-  sheetSub: { fontSize: 12, color: '#666', marginBottom: 10 },
-  lab: { fontSize: 12, fontWeight: '700', color: '#2b1b33', marginTop: 8, marginBottom: 4 },
-  inp: { borderWidth: 1, borderColor: '#eadcf1', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, fontSize: 13, backgroundColor: '#fbf5fe' },
-  multi: { minHeight: 60, textAlignVertical: 'top' },
-  cores: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  cor: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#eadcf1', borderRadius: 14, paddingHorizontal: 8, paddingVertical: 5, gap: 5 },
-  corSel: { borderColor: ROXO, backgroundColor: '#f6e9fc' },
-  corDot: { width: 12, height: 12, borderRadius: 6 },
-  corTxt: { fontSize: 11, color: '#444' },
-  btns: { flexDirection: 'row', gap: 8, marginTop: 14 },
-  cancel: { flex: 1, borderWidth: 1, borderColor: '#eadcf1', borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
-  cancelTxt: { color: '#666', fontWeight: '700' },
-  ok: { flex: 1, backgroundColor: ROXO, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
-  okTxt: { color: '#fff', fontWeight: '700' },
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    padding: 16,
+    maxHeight: '90%',
+  },
+  sheetTit: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#2b1b33',
+  },
+  sheetSub: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 10,
+  },
+  lab: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#2b1b33',
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  inp: {
+    borderWidth: 1,
+    borderColor: '#eadcf1',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 13,
+    backgroundColor: '#fbf5fe',
+  },
+  multi: {
+    minHeight: 60,
+    textAlignVertical: 'top',
+  },
+  cores: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  cor: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#eadcf1',
+    borderRadius: 14,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    gap: 5,
+  },
+  corSel: {
+    borderColor: ROXO,
+    backgroundColor: '#f6e9fc',
+  },
+  corDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+  },
+  corTxt: {
+    fontSize: 11,
+    color: '#444',
+  },
+  btns: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 14,
+  },
+  cancel: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#eadcf1',
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  cancelTxt: {
+    color: '#666',
+    fontWeight: '700',
+  },
+  ok: {
+    flex: 1,
+    backgroundColor: ROXO,
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  okTxt: {
+    color: '#fff',
+    fontWeight: '700',
+  },
 });

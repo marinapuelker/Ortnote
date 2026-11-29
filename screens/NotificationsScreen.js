@@ -1,8 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  View, Text, SectionList, Image, TouchableOpacity, StyleSheet,
-  Modal, ScrollView, ActivityIndicator,
-} from 'react-native';
+import {View, Text, SectionList, Image, TouchableOpacity, StyleSheet, Modal, ScrollView, ActivityIndicator,} from 'react-native';
 import { collection, query, orderBy, limit, onSnapshot, doc, getDoc } from 'firebase/firestore';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -112,8 +109,6 @@ export default function NotificationsScreen() {
       }
     );
   }, [limite]);
-
-  // ao abrir a aba, tudo vira lido e o contador da barra zera
   useFocusEffect(
     useCallback(() => {
       marcarTodasComoLidas().catch((e) => console.log(e.message));
@@ -123,7 +118,7 @@ export default function NotificationsScreen() {
   const secoes = useMemo(() => montarSecoes(notificacoes), [notificacoes]);
 
   async function abrirNotificacao(n) {
-    if (!n.postId) return; // seguir não abre publicação
+    if (!n.postId) return; 
     try {
       const snap = await getDoc(doc(db, 'posts', n.postId));
       if (snap.exists()) {
@@ -194,8 +189,10 @@ export default function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: FUNDO },
-
+  container: { 
+    flex: 1, 
+    backgroundColor: FUNDO 
+  },
   secao: {
     fontSize: 12,
     fontWeight: '600',
@@ -204,15 +201,21 @@ const styles = StyleSheet.create({
     marginTop: 14,
     marginBottom: 4,
   },
-
   linha: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  avatarArea: { width: 52, height: 52 },
-  avatar: { width: 52, height: 52, borderRadius: 26 },
+  avatarArea: { 
+    width: 52, 
+    height: 52 
+  },
+  avatar: { 
+    width: 52, 
+    height: 52, 
+    borderRadius: 26 
+  },
   avatarVazio: {
     backgroundColor: '#b9a2cf',
     justifyContent: 'center',
@@ -234,17 +237,42 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 2,
   },
-  textoArea: { flex: 1, marginLeft: 12 },
-  texto: { fontSize: 15, color: '#222', lineHeight: 20 },
-  nomeNegrito: { fontWeight: '700' },
-  tempo: { fontSize: 12, color: '#777', marginTop: 2 },
-
-  verMais: { alignSelf: 'center', paddingVertical: 16 },
-  verMaisTexto: { fontSize: 15, fontWeight: '600', color: '#333' },
-
-  vazio: { textAlign: 'center', color: '#888', marginTop: 40 },
-
-  modal: { flex: 1, backgroundColor: '#fff', paddingTop: 40 },
+  textoArea: { 
+    flex: 1, 
+    marginLeft: 12
+  },
+  texto: { 
+    fontSize: 15, 
+    color: '#222', 
+    lineHeight: 20 
+  },
+  nomeNegrito: { 
+    fontWeight: '700' 
+  },
+  tempo: { 
+    fontSize: 12, 
+    color: '#777', 
+    marginTop: 2 
+  },
+  verMais: { 
+    alignSelf: 'center', 
+    paddingVertical: 16 
+  },
+  verMaisTexto: { 
+    fontSize: 15, 
+    fontWeight: '600', 
+    color: '#333' 
+  },
+  vazio: { 
+    textAlign: 'center', 
+    color: '#888', 
+    marginTop: 40 
+  },
+  modal: { 
+    flex: 1, 
+    backgroundColor: '#fff', 
+    paddingTop: 40 
+  },
   modalTopo: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -252,5 +280,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
-  modalTitulo: { fontSize: 16, fontWeight: '700', color: '#222' },
+  modalTitulo: { 
+    fontSize: 16, 
+    fontWeight: '700', 
+    color: '#222' 
+  },
 });
