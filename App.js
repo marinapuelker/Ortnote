@@ -63,11 +63,9 @@ export default function App() {
             shadowColor: 'transparent', 
             width: '100%',
             left: 0,                             
-            borderRadius: 70,
             height: 60,
             paddingBottom: 8,
             paddingTop: 8,
-            marginBottom: 5,
             },
 
 
