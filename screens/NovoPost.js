@@ -5,7 +5,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { criarPost } from '../services/posts';
 
-const MATERIAS = [
+export const MATERIAS = [
   { nome: 'Biologia', cor: '#2e9e5b' },
   { nome: 'Matemática', cor: '#e53935' },
   { nome: 'Português', cor: '#29b6f6' },
@@ -16,10 +16,22 @@ const MATERIAS = [
   { nome: 'Literatura', cor: '#ec407a' },
 ];
 
-const SERIES = [
+export const SERIES = [
   '6º ano', '7º ano', '8º ano', '9º ano',
   '1ª série', '2ª série', '3ª série',
 ];
+
+export const corDaMateria = (nome) =>
+  MATERIAS.find((m) => m.nome === nome)?.cor ?? '#9e2ad3';
+
+export function corTexto(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  const luminancia = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminancia > 0.6 ? '#1f1f1f' : '#ffffff';
+}
 
 export default function NovoPostScreen({ navigation }) {
   const [materia, setMateria] = useState(null);
