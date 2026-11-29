@@ -138,21 +138,50 @@ export default function ProfileScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#ffffff' },
-
-  topo: { paddingTop: 16 },
+  container: { 
+    flex: 1, 
+    backgroundColor: '#ffffff' 
+  },
+  topo: { 
+    paddingTop: 16 
+  },
   linhaPrincipal: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
     gap: 24,
   },
-  estatisticas: { flex: 1, flexDirection: 'row', justifyContent: 'space-around' },
-  estatistica: { alignItems: 'center' },
-  estatNumero: { fontSize: 18, fontWeight: '700', color: '#222' },
-  estatRotulo: { fontSize: 13, color: '#555', marginTop: 2 },
-  nome: { fontSize: 15, fontWeight: '700', color: '#222', marginTop: 10, paddingHorizontal: 16 },
-  bio: { fontSize: 14, color: '#333', marginTop: 4, paddingHorizontal: 16 },
+  estatisticas: { 
+    flex: 1, 
+    flexDirection: 'row', 
+    justifyContent: 'space-around' 
+  },
+  estatistica: { 
+    alignItems: 'center' 
+  },
+  estatNumero: { 
+    fontSize: 18, 
+    fontWeight: '700', 
+    color: '#222' 
+  },
+  estatRotulo: { 
+    fontSize: 13, 
+    color: '#555', 
+    marginTop: 2 
+  },
+  nome: { 
+    fontSize: 15, 
+    fontWeight: '700', 
+    color: '#222', 
+    marginTop: 10, 
+    paddingHorizontal: 16 
+  },
+  bio: { 
+    fontSize: 14, 
+    color: '#333', 
+    marginTop: 4, 
+    paddingHorizontal: 16 
+  },
   botaoEditar: {
     marginTop: 14,
     marginHorizontal: 16,
@@ -161,18 +190,29 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     alignItems: 'center',
   },
-  botaoEditarTexto: { color: '#9e2ad3', fontWeight: '700', fontSize: 14 },
+  botaoEditarTexto: { 
+    color: '#9e2ad3', 
+    fontWeight: '700', 
+    fontSize: 14 
+  },
   abaGrade: {
     marginTop: 16,
     alignItems: 'center',
     paddingVertical: 10,
-    borderBottomWidth: 1.5,
-    borderBottomColor: '#9e2ad3',
+    borderBottomWidth: 1,
+    borderBottomColor: '#cccccc',
     marginBottom: 1,
   },
-
-  celula: { width: '33.333%', aspectRatio: 3 / 4, padding: 0.5 },
-  celulaImg: { width: '100%', height: '100%', backgroundColor: '#eee' },
+  celula: { 
+    width: '33.333%', 
+    aspectRatio: 3 / 4, 
+    padding: 0.5 
+  },
+  celulaImg: { 
+    width: '100%', 
+    height: '100%', 
+    backgroundColor: '#eee' 
+  },
   celulaPdf: {
     flex: 1,
     backgroundColor: '#f1e0f8',
@@ -180,12 +220,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 6,
   },
-  celulaPdfTexto: { color: '#9e2ad3', fontSize: 12, fontWeight: '600', marginTop: 6, textAlign: 'center' },
-  iconeCanto: { position: 'absolute', top: 6, right: 6 },
-
-  vazio: { textAlign: 'center', color: '#888', marginTop: 30, fontSize: 14 },
-
-  modal: { flex: 1, backgroundColor: '#fff', paddingTop: 40 },
+  celulaPdfTexto: { 
+    color: '#9e2ad3', 
+    fontSize: 12, 
+    fontWeight: '600', 
+    marginTop: 6, 
+    textAlign: 'center' 
+  },
+  iconeCanto: { 
+    position: 'absolute', 
+    top: 6, 
+    right: 6 
+  },
+  vazio: { 
+    textAlign: 'center', 
+    color: '#888', 
+    marginTop: 30, 
+    fontSize: 14 
+  },
+  modal: { 
+    flex: 1, 
+    backgroundColor: '#fff', 
+    paddingTop: 40 
+  },
   modalTopo: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -193,5 +250,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
-  modalTitulo: { fontSize: 16, fontWeight: '700', color: '#222' },
+  modalTitulo: { 
+    fontSize: 16, 
+    fontWeight: '700', 
+    color: '#222' 
+  },
 });
