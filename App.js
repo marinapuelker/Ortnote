@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import {ActivityIndicator, View, TouchableOpacity} from 'react-native';
-import {NavigationContainer} from '@react-navigation/native';
-import {createBottomTabNavigator, BottomTabBar} from '@react-navigation/bottom-tabs';
-import {Ionicons} from '@expo/vector-icons';
-import {onAuthStateChanged} from 'firebase/auth';
-import {auth} from './firebase';
+import { ActivityIndicator, View, TouchableOpacity } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createBottomTabNavigator, BottomTabBar } from '@react-navigation/bottom-tabs';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from './firebase';
 import Login from './screens/Login';
 import FolderScreen from './screens/FolderScreen';
 import HomeScreen from './screens/HomeScreen';
@@ -30,7 +31,7 @@ export default function App() {
 
   if (verificando) {
     return (
-      <View style={{flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#ffda73'}}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#ffda73' }}>
         <ActivityIndicator size="large" color="#8607cf" />
       </View>
     );
@@ -55,21 +56,28 @@ export default function App() {
           tabBarInactiveTintColor: '#a5a5a5',
           tabBarShowLabel: false,
 
+          tabBarBackground: () => (
+            <LinearGradient
+              colors={['#ffe08a', '#fdc775', '#f9a94a']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={{ flex: 1 }}
+            />
+          ),
+
           tabBarStyle: {
-            position: 'absolute',       
-            backgroundColor: '#ffb84d', 
-            borderTopWidth: 0,          
-            elevation: 0,              
-            shadowColor: 'transparent', 
+            position: 'absolute',
+            borderTopWidth: 0,
+            elevation: 0,
+            shadowColor: 'transparent',
             width: '100%',
-            left: 0,                             
+            left: 0,
             height: 60,
             paddingBottom: 8,
             paddingTop: 8,
-            },
+          },
 
-
-          tabBarIcon: ({ color, size }) => {
+          tabBarIcon: ({ color }) => {
             let iconName;
 
             if (route.name === 'Folder') {
@@ -82,17 +90,10 @@ export default function App() {
               iconName = 'person-outline';
             }
 
-            return (
-              <Ionicons
-                name={iconName}
-                size={30}
-                color={color}
-              />
-            );
+            return <Ionicons name={iconName} size={30} color={color} />;
           },
         })}
       >
-
         <Tab.Screen
           name="Login"
           component={Login}
@@ -103,15 +104,9 @@ export default function App() {
           }}
         />
 
-        <Tab.Screen
-          name="Folder"
-          component={FolderScreen}
-        />
+        <Tab.Screen name="Folder" component={FolderScreen} />
 
-        <Tab.Screen
-          name="Home"
-          component={HomeScreen}
-        />
+        <Tab.Screen name="Home" component={HomeScreen} />
 
         <Tab.Screen
           name="NovoPost"
@@ -140,15 +135,9 @@ export default function App() {
           }}
         />
 
-        <Tab.Screen
-          name="Notifications"
-          component={NotificationsScreen}
-        />
+        <Tab.Screen name="Notifications" component={NotificationsScreen} />
 
-        <Tab.Screen
-          name="Profile"
-          component={ProfileScreen}
-        />
+        <Tab.Screen name="Profile" component={ProfileScreen} />
 
         <Tab.Screen
           name="Perfil"
@@ -157,10 +146,9 @@ export default function App() {
             headerShown: false,
             tabBarButton: () => null,
             tabBarItemStyle: { flex: 0 },
-            tabBarStyle: { display: 'none' }
+            tabBarStyle: { display: 'none' },
           }}
         />
-
       </Tab.Navigator>
     </NavigationContainer>
   );
