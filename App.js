@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, View, Pressable } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, useNavigationState } from '@react-navigation/native';
 import { createBottomTabNavigator, BottomTabBar } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -14,6 +14,39 @@ import ProfileScreen from './screens/ProfileScreen';
 import PerfilScreen from './screens/PerfilScreen';
 import TopHeader from './components/TopHeader';
 import NovoPost from './screens/NovoPost';
+
+function BotaoNovoPost({ onPress }) {
+  const aberta = useNavigationState(
+    (state) => state.routes[state.index]?.name === 'NovoPost'
+  );
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+    >
+      {({ pressed }) => {
+        const preenchido = pressed || aberta;
+        return (
+          <View
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 24,
+              borderWidth: 2,
+              borderColor: '#9e2ad3',
+              backgroundColor: preenchido ? '#9e2ad3' : 'transparent',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="add" size={30} color={preenchido ? '#fff' : '#9e2ad3'} />
+          </View>
+        );
+      }}
+    </Pressable>
+  );
+}
 
 const Tab = createBottomTabNavigator();
 
@@ -112,36 +145,7 @@ export default function App() {
           name="NovoPost"
           component={NovoPost}
           options={{
-            tabBarButton: (props) => {
-              const aberta = !!props.accessibilityState?.selected;
-
-              return (
-                <Pressable
-                  onPress={props.onPress}
-                  style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
-                >
-                  {({ pressed }) => {
-                    const preenchido = pressed || aberta;
-                    return (
-                      <View
-                        style={{
-                          width: 42,
-                          height: 42,
-                          borderRadius: 24,
-                          borderWidth: 2,
-                          borderColor: '#9e2ad3',
-                          backgroundColor: preenchido ? '#9e2ad3' : 'transparent',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Ionicons name="add" size={30} color={preenchido ? '#fff' : '#9e2ad3'} />
-                      </View>
-                    );
-                  }}
-                </Pressable>
-              );
-            },
+            tabBarButton: (props) => <BotaoNovoPost onPress={props.onPress} />,
           }}
         />
 
