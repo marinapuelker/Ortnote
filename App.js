@@ -14,6 +14,7 @@ import ProfileScreen from './screens/ProfileScreen';
 import PerfilScreen from './screens/PerfilScreen';
 import TopHeader from './components/TopHeader';
 import NovoPost from './screens/NovoPost';
+import { ouvirNaoLidas } from './services/notificacoes';
 
 function BotaoNovoPost({ onPress }) {
   const aberta = useNavigationState(
@@ -61,6 +62,16 @@ export default function App() {
     });
     return cancelar;
   }, []);
+
+  const [naoLidas, setNaoLidas] = useState(0);
+
+    useEffect(() => {
+      if (!logado) {
+        setNaoLidas(0);
+        return;
+      }
+      return ouvirNaoLidas(setNaoLidas);
+    }, [logado]);
 
   if (verificando) {
     return (
@@ -149,7 +160,14 @@ export default function App() {
           }}
         />
 
-        <Tab.Screen name="Notifications" component={NotificationsScreen} />
+        <Tab.Screen
+            name="Notifications"
+            component={NotificationsScreen}
+            options={{
+            tabBarBadge: naoLidas > 0 ? naoLidas : undefined,
+            tabBarBadgeStyle: { backgroundColor: '#e53935', color: '#fff', fontSize: 10 },
+          }}
+        />
 
         <Tab.Screen name="Profile" component={ProfileScreen} />
 

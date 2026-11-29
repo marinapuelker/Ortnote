@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import {addDoc, collection, doc, updateDoc, deleteDoc,arrayUnion, arrayRemove, serverTimestamp,} from 'firebase/firestore';
 import { auth, db } from '../firebase';
+import { criarNotificacao, removerNotificacao } from './notificacoes';
 
 const CLOUD_NAME = 'rnfxcgah';
 const UPLOAD_PRESET = 'ortnote_posts';
@@ -53,20 +54,22 @@ export async function criarPost(arquivo, { materia, serie, tipo, descricao }) {
 
 export async function alternarCurtida(post) {
   const user = auth.currentUser;
-  console.log('1) curtir', { postId: post.id, uid: user?.uid, likedBy: post.likedBy });
-
   if (!user) throw new Error('Você precisa estar logado para curtir');
 
   const jaCurtiu = (post.likedBy ?? []).includes(user.uid);
 
+  await updateDoc(doc(db, 'posts', post.id), {
+    likedBy: jaCurtiu ? arrayRemove(user.uid) : arrayUnion(user.uid),
+  });
+
   try {
-    await updateDoc(doc(db, 'posts', post.id), {
-      likedBy: jaCurtiu ? arrayRemove(user.uid) : arrayUnion(user.uid),
-    });
-    console.log('2) gravou no Firestore');
+    if (jaCurtiu) {
+      await removerNotificacao(post.userId, { tipo: 'curtida', postId: post.id });
+    } else {
+      await criarNotificacao(post.userId, { tipo: 'curtida', postId: post.id });
+    }
   } catch (e) {
-    console.log('2) ERRO ao gravar:', e.code, e.message);
-    throw e;
+    console.log('Erro ao atualizar notificação:', e.message);
   }
 }
 export async function editarPost(post, {descricao}) {
