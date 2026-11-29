@@ -1,8 +1,5 @@
 import React, { useState } from 'react';
-import {
-  View, Text, TextInput, Image, TouchableOpacity,
-  StyleSheet, ScrollView,
-} from 'react-native';
+import {View, Text, TextInput, Image, TouchableOpacity, StyleSheet, ScrollView,} from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
